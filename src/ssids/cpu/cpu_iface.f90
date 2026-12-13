@@ -65,7 +65,9 @@ subroutine cpu_copy_options_in(foptions, coptions)
    coptions%multiplier     = foptions%multiplier
    coptions%small_subtree_threshold = foptions%small_subtree_threshold
    coptions%cpu_block_size = foptions%cpu_block_size
+   ! Method 4 is strictly opt-in: retain the previous clamp for other values.
    coptions%pivot_method   = min(3, max(1, foptions%pivot_method))
+   if (foptions%pivot_method == 4) coptions%pivot_method = 4
    coptions%failed_pivot_method = min(2, max(1, foptions%failed_pivot_method))
 end subroutine cpu_copy_options_in
 

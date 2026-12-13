@@ -29,7 +29,7 @@ struct spral_ssids_options {
    int64_t small_subtree_threshold;
    int cpu_block_size;
    bool action;
-   int pivot_method;
+   int pivot_method; /* 1/2 APP, 3 TPP, 4 fixed-order indefinite LDLT (CPU only) */
    double small;
    double u;
    char unused[80]; // Allow for future expansion

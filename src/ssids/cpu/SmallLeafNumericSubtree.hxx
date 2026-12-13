@@ -362,22 +362,29 @@ private:
       int *perm = node->perm;
 
       /* Perform factorization */
-      //Verify<T> verifier(m, n, perm, lcol, ldl);
-      T *ld = work.get_ptr<T>(2*m);
-      node->nelim = ldlt_tpp_factor(
-            m, n, perm, lcol, ldl, d, ld, m, options.action, options.u,
-            options.small
-            );
-      //verifier.verify(node->nelim, perm, lcol, ldl, d);
-
-      if(m-n>0 && node->nelim>0) {
-         int nelim = node->nelim;
-         int ldld = align_lda<T>(m-n);
-         T *ld = work.get_ptr<T>(nelim*ldld);
-         calcLD<OP_N>(m-n, nelim, &lcol[n], ldl, d, ld, ldld);
-         host_gemm<T>(OP_N, OP_T, m-n, m-n, nelim,
-               -1.0, &lcol[n], ldl, ld, ldld,
-               0.0, node->contrib, m-n);
+      if(options.pivot_method == PivotMethod::fixed_ldlt) {
+         node->nelim = factor_fixed_front(m,n,lcol,ldl,d,node->contrib,
+                                          options,work);
+         if(node->nelim<0) {
+            node->nelim = 0;
+            stats.flag = Flag::ERROR_SINGULAR;
+            return;
+         }
+      } else {
+         T *ld = work.get_ptr<T>(2*m);
+         node->nelim = ldlt_tpp_factor(
+               m, n, perm, lcol, ldl, d, ld, m, options.action, options.u,
+               options.small
+               );
+         if(m-n>0 && node->nelim>0) {
+            int nelim = node->nelim;
+            int ldld = align_lda<T>(m-n);
+            T *ld = work.get_ptr<T>(nelim*ldld);
+            calcLD<OP_N>(m-n, nelim, &lcol[n], ldl, d, ld, ldld);
+            host_gemm<T>(OP_N, OP_T, m-n, m-n, nelim,
+                  -1.0, &lcol[n], ldl, ld, ldld,
+                  0.0, node->contrib, m-n);
+         }
       }
 
       /* Record information */

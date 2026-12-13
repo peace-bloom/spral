@@ -69,6 +69,7 @@ module spral_ssids_datatypes
   integer, parameter, public :: PIVOT_METHOD_APP_AGGRESIVE = 1
   integer, parameter, public :: PIVOT_METHOD_APP_BLOCK     = 2
   integer, parameter, public :: PIVOT_METHOD_TPP           = 3
+  integer, parameter, public :: PIVOT_METHOD_FIXED_LDLT    = 4
 
   ! NB: the below must match enum FailedPivotMethod in cpu/cpu_iface.hxx
   integer, parameter, public :: FAILED_PIVOT_METHOD_TPP    = 1
@@ -257,6 +258,9 @@ module spral_ssids_datatypes
        ! 1 - A posteori pivoting, roll back entire front on pivot failure
        ! 2 - A posteori pivoting, roll back on block column level for failure
        ! 3 - Traditional threshold partial pivoting (serial, inefficient!)
+       ! 4 - Fixed 1x1 LDLT for quasi-definite systems, CPU only. Uses small
+       !     as an absolute pivot floor. A bad pivot fails even if action is true.
+       !     cpu_block_size=1 forces scalar, 2:128 selects width, else 32.
      real(wp) :: small = 1e-20_wp ! Minimum pivot size (absolute value of a
        ! pivot must be of size at least small to be accepted).
      real(wp) :: u = 0.01

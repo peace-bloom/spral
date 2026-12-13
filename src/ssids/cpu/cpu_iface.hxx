@@ -13,7 +13,8 @@ namespace spral { namespace ssids { namespace cpu {
 enum struct PivotMethod : int {
    app_aggressive = 1,
    app_block      = 2,
-   tpp            = 3
+   tpp            = 3,
+   fixed_ldlt     = 4
 };
 
 enum struct FailedPivotMethod : int {

@@ -26,12 +26,33 @@
 #include "ssids/cpu/kernels/calc_ld.hxx"
 #include "ssids/cpu/kernels/cholesky.hxx"
 #include "ssids/cpu/kernels/ldlt_app.hxx"
+#include "ssids/cpu/kernels/ldlt_fixed.hxx"
 #include "ssids/cpu/kernels/ldlt_tpp.hxx"
 #include "ssids/cpu/kernels/wrappers.hxx"
 
 //#include "ssids/cpu/kernels/verify.hxx" // FIXME: remove debug
 
 namespace spral { namespace ssids { namespace cpu {
+
+// Shared fixed-order path for ordinary nodes and fused leaf subtrees.
+// Preserve the assembled permutation and the indefinite solve layout.
+// assemble_post() still adds the child-to-contribution terms afterwards.
+inline int factor_fixed_front(int m, int n, double* lcol, int ldl, double* d,
+      double* contrib, cpu_factor_options const& options, Workspace& work) {
+   const int bs = options.cpu_block_size;
+   const std::size_t len = ldlt_fixed_work_size(m,n,bs);
+   double* tmp = len ? work.get_ptr<double>(len) : nullptr;
+   const int rc = ldlt_fixed_factor(m,n,lcol,ldl,d,tmp,bs,options.small);
+   if(rc<0) return rc;
+   if(m>n && n>0) {
+      const int ldld = align_lda<double>(m-n);
+      double* ld = work.get_ptr<double>(std::size_t(n)*ldld);
+      calcLD<OP_N>(m-n,n,lcol+n,ldl,d,ld,ldld);
+      host_gemm<double>(OP_N,OP_T,m-n,m-n,n,-1.0,lcol+n,ldl,ld,ldld,
+                        0.0,contrib,m-n);
+   }
+   return rc;
+}
 
 /* Factorize a node (indef) */
 template <typename T, typename PoolAlloc>
@@ -55,7 +76,15 @@ void factor_node_indef(
 
    /* Perform factorization */
    //Verify<T> verifier(m, n, perm, lcol, ldl);
-   if(options.pivot_method != PivotMethod::tpp) {
+   if(options.pivot_method == PivotMethod::fixed_ldlt) {
+      node.nelim = factor_fixed_front(m,n,lcol,ldl,d,contrib,options,
+                                      work[omp_get_thread_num()]);
+      if(node.nelim<0) {
+         node.nelim = 0;
+         stats.flag = Flag::ERROR_SINGULAR;
+         return;
+      }
+   } else if(options.pivot_method != PivotMethod::tpp) {
       // Use an APP based pivot method
       node.nelim = ldlt_app_factor(
             m, n, perm, lcol, ldl, d, 0.0, contrib, m-n, options, work,
