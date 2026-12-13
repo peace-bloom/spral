@@ -214,7 +214,9 @@ public:
              stats, work, pool_alloc);
          if(stats.flag<Flag::SUCCESS) return; // something is wrong
 
-         // Assemble children into contribution block
+         // The factor kernel may resize work and invalidate the previous map.
+         // assemble_post rebuilds the map, so reacquire its storage here.
+         map = work.get_ptr<int>(symb_.symb_.n+1);
          assemble_post(symb_.symb_[ni], old_nodes_[ni], pool_alloc, map);
       }
    }
