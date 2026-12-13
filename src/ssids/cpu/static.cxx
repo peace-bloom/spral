@@ -360,7 +360,7 @@ struct Plan {
                     const double w=scratch[size_t(t)*q+j];
                     for(int i=j;i<q;++i)c[size_t(j)*q+i]-=l[size_t(t)*m+k+i]*w;
                 }
-            }else fixed_update(q,q,k,-1.,l+k,m,scratch,q,clear?1.:0.,c,q,dense);
+            }else fixed_update(q,q,k,-1.,l+k,m,scratch,q,clear?1.:0.,c,q,dense,true);
         }
         return 0;
     }

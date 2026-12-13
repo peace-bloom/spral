@@ -103,17 +103,29 @@ inline std::size_t ldlt_fixed_work_size(int m, int n, int block_size) {
 // called with workers>1 when no other SSIDS front is running. The library
 // never changes the caller's process-wide BLAS settings.
 inline void fixed_update(int m,int n,int k,double alpha,const double* a,int lda,
-        const double* w,int ldw,double beta,double* c,int ldc,int workers) {
-   if(workers<=1 || m<384 || double(m)*n*k<4000000.) {
-      host_gemm<double>(OP_N,OP_T,m,n,k,alpha,a,lda,w,ldw,beta,c,ldc);
+        const double* w,int ldw,double beta,double* c,int ldc,int workers,bool lower=false) {
+   // A contribution consumes only i >= j. Omit columns to the right of
+   // the entire row band, leaving the reduction dimension unchanged.
+   constexpr int grain=192;
+   const auto update_rows = [&](int first,int rows) {
+      // Preserve the BLAS edge tiles on the last band.
+      const int end=first+rows;
+      const int cols=lower && end<m ? (std::min)(n,end) : n;
+      host_gemm<double>(OP_N,OP_T,rows,cols,k,alpha,a+first,lda,w,ldw,beta,c+first,ldc);
+   };
+   if(workers<=1 || m<2*grain || double(m)*n*k<4000000.) {
+      // Coalesce the tail so the final GEMM does not become a short strip.
+      int first=0;
+      if(lower)for(;m-first>=3*grain;first+=grain)update_rows(first,grain);
+      update_rows(first,m-first);
       return;
    }
-   const int chunks=(std::min)(workers,m/192);
+   const int chunks=(std::min)(workers,m/grain);
    const int stride=64*((m/64)/chunks);
    #pragma omp parallel for schedule(static) num_threads(chunks)
    for(int t=0;t<chunks;++t) {
       int first=t*stride, height=(t==chunks-1?m-first:stride);
-      host_gemm<double>(OP_N,OP_T,height,n,k,alpha,a+first,lda,w,ldw,beta,c+first,ldc);
+      update_rows(first,height);
    }
 }
 
