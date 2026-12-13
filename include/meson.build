@@ -7,4 +7,5 @@ spral_headers += files('spral.h',
                        'spral_rutherford_boeing.h',
                        'spral_scaling.h',
                        'spral_ssids.h',
+                       'spral_static.h',
                        'spral_ssmfe.h')

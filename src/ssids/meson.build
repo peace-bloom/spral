@@ -2,6 +2,7 @@ subdir('cpu')
 subdir('gpu')
 
 libspral_src += files('akeep.f90',
+                      'static_view.f90',
                       'anal.F90',
                       'contrib.f90',
                       'contrib_free.f90',

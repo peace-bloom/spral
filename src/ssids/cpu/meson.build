@@ -4,5 +4,6 @@ libspral_src += files('cpu_iface.f90',
                       'subtree.f90')
 
 libspral_cpp_src += files('NumericSubtree.cxx',
+                          'static.cxx',
                           'SymbolicSubtree.cxx',
                           'ThreadStats.cxx')
